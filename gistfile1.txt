@@ -1,0 +1,39 @@
+-- Hàm thay đổi Offset COM cho nhân vật
+local function applyOffsetCOM(character)
+    -- Đợi nhân vật tải xong hoàn toàn
+    local rootPart = character:WaitForChild("HumanoidRootPart", 5)
+    local humanoid = character:WaitForChild("Humanoid", 5)
+    
+    if not rootPart or not humanoid then return end
+
+    -- Lặp qua tất cả các bộ phận (Part) của nhân vật
+    for _, part in pairs(character:GetChildren()) do
+        if part:IsA("BasePart") then
+            -- Chỉnh thuộc tính CustomPhysicalProperties để có thể sửa Center of Mass
+            local currentProps = part.CurrentPhysicalProperties
+            local density = currentProps and currentProps.Density or 0.7
+            local friction = currentProps and currentProps.Friction or 0.3
+            local elasticity = currentProps and currentProps.Elasticity or 0.5
+            
+            -- Trục Y đặt là -2 để kéo trọng tâm xuống dưới chân (giúp siêu cân bằng)
+            -- Bạn có thể chỉnh sửa Vector3.new(X, Y, Z) theo ý muốn
+            part.CustomPhysicalProperties = PhysicalProperties.new(density, friction, elasticity, 0.3, 0.5)
+            
+            -- Áp dụng độ lệch tâm khối lượng (Offset COM) vào HumanoidRootPart hoặc các Part chính
+            if part.Name == "HumanoidRootPart" or part.Name == "Torso" or part.Name == "UpperTorso" then
+                part.CenterOfMassOffset = Vector3.new(0, -2.5, 0)
+            end
+        end
+    end
+end
+
+-- Chạy ngay lập tức cho nhân vật hiện tại
+local player = game.Players.LocalPlayer
+if player.Character then
+    applyOffsetCOM(player.Character)
+end
+
+-- Tự động chạy lại mỗi khi bạn Reset (Nhân vật hồi sinh mới)
+player.CharacterAdded:Connect(function(newCharacter)
+    applyOffsetCOM(newCharacter)
+end)
